@@ -10,7 +10,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"syscall"
 	"time"
 )
 
@@ -67,15 +66,7 @@ func writeAtomic(path string, b []byte, perm os.FileMode, replace bool) error {
 	if err = f.Close(); err != nil {
 		return err
 	}
-	if replace {
-		err = os.Rename(tmp, path)
-	} else {
-		err = os.Link(tmp, path)
-		if err == nil {
-			_ = os.Remove(tmp)
-		}
-	}
-	if err != nil {
+	if err = publishFile(tmp, path, replace); err != nil {
 		return err
 	}
 	ok = true
@@ -187,10 +178,10 @@ func Append(l *Log, private ed25519.PrivateKey, payload []byte) error {
 		return err
 	}
 	defer lock.Close()
-	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+	if err = lockFile(lock); err != nil {
 		return errors.New("cannot lock ledger")
 	}
-	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+	defer func() { _ = unlockFile(lock) }()
 	fresh, err := Load(l.Dir)
 	if err != nil {
 		return err

@@ -48,7 +48,7 @@ go vet ./...
 
 - 这是签名透明日志，不是区块链或多写者共识系统。签名者仍能创建分叉视图，防分叉需要外部见证/ gossip。
 - 当前加载和签名复杂度随记录数线性增长，内存保存当前日志；后续将增加增量 Merkle frontier 与分片。
-- `flock` 面向本地 Linux 文件系统，不承诺 NFS 锁语义。Windows 后端作为 FoxOffice 移植工作的一部分。
+- Linux 使用 `flock`，Windows 使用 `LockFileEx` 与 `MoveFileEx`；不承诺 NFS 或 SMB 网络文件系统的锁与原子替换语义。Windows 标准输入密码读取和原生 CLI 工作流已验证，任意非零文件描述符输入仍仅支持 Linux `/proc/self/fd`。
 - 证明格式是本项目自定义格式，不冒充 RFC 6962 兼容。
 - 未经独立安全审计；Go 字符串与运行时内存不承诺完全擦除。
 
