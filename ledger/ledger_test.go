@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -207,5 +208,46 @@ func TestConcurrentWritersAndWrongPassword(t *testing.T) {
 	l, err := Verify(dir, pub)
 	if err != nil || len(l.Records) != 10 {
 		t.Fatalf("concurrent append: n=%d err=%v", len(l.Records), err)
+	}
+}func TestAppendRejectsMismatchedKeyWithoutWriting(t *testing.T) {
+	dir, valid, pub := setupLedger(t)
+	l, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = Sign(l, valid); err != nil {
+		t.Fatal(err)
+	}
+	beforeRecords, err := os.ReadFile(filepath.Join(dir, "records.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	beforeCheckpoint, err := os.ReadFile(filepath.Join(dir, "checkpoint.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, wrong, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = Append(l, wrong, []byte("must not be written")); err == nil {
+		t.Fatal("append with mismatched key succeeded")
+	}
+	afterRecords, err := os.ReadFile(filepath.Join(dir, "records.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterCheckpoint, err := os.ReadFile(filepath.Join(dir, "checkpoint.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(afterRecords) != string(beforeRecords) {
+		t.Fatal("records changed after rejected append")
+	}
+	if string(afterCheckpoint) != string(beforeCheckpoint) {
+		t.Fatal("checkpoint changed after rejected append")
+	}
+	if _, err = Verify(dir, pub); err != nil {
+		t.Fatalf("existing signed checkpoint no longer verifies: %v", err)
 	}
 }
