@@ -209,7 +209,9 @@ func TestConcurrentWritersAndWrongPassword(t *testing.T) {
 	if err != nil || len(l.Records) != 10 {
 		t.Fatalf("concurrent append: n=%d err=%v", len(l.Records), err)
 	}
-}func TestAppendRejectsMismatchedKeyWithoutWriting(t *testing.T) {
+}
+
+func TestAppendRejectsMismatchedKeyWithoutWriting(t *testing.T) {
 	dir, valid, pub := setupLedger(t)
 	l, err := Load(dir)
 	if err != nil {
