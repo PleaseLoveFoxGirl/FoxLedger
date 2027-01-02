@@ -186,6 +186,16 @@ func Append(l *Log, private ed25519.PrivateKey, payload []byte) error {
 	if err != nil {
 		return err
 	}
+	if len(private) != ed25519.PrivateKeySize {
+		return ErrInvalid
+	}
+	public, err := fresh.public()
+	if err != nil {
+		return err
+	}
+	if !private.Public().(ed25519.PublicKey).Equal(public) {
+		return errors.New("private key does not match ledger")
+	}
 	previous := make([]byte, 32)
 	if len(fresh.Records) != 0 {
 		previous = fresh.Records[len(fresh.Records)-1].Hash[:]
